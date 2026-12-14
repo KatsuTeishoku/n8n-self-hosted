@@ -1,0 +1,51 @@
+# Caddy 2 reverse proxy for n8n
+{
+	# Inside-container listen ports (env-driven so the redirect URL is correct for 8080/8443 locally;
+	# for production use 80 / 443).
+	http_port {$HTTP_PORT:80}
+	https_port {$HTTPS_PORT:443}
+	# We do our own HTTP->HTTPS redirect below so it keeps the non-standard local port (8443)
+	auto_https disable_redirects
+
+	# PRODUCTION: contact email for Let's Encrypt expiry notices
+	# email you@example.com
+}
+
+# HTTP -> HTTPS redirect (explicit so the port is preserved locally)
+http://{$N8N_HOST:localhost}:{$HTTP_PORT:80} {
+	redir https://{$N8N_HOST:localhost}:{$HTTPS_PORT:443}{uri} permanent
+}
+
+# ---------------------------------------------------------------------------
+# LOCAL (default): self-signed cert from Caddy's internal CA via "tls internal"
+# ---------------------------------------------------------------------------
+{$N8N_HOST:localhost} {
+	# PRODUCTION: delete the next line. With a real public DNS name pointing at this server
+	# and ports 80/443 reachable, Caddy obtains + renews Let's Encrypt certificates automatically.
+	# Optionally set the ACME account email here instead of globally:  tls you@example.com
+	tls internal
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+
+	# WebSockets (editor push) work automatically; flush_interval -1 keeps SSE/streaming unbuffered.
+	reverse_proxy n8n:5678 {
+		flush_interval -1
+		health_uri /healthz
+		health_interval 15s
+		header_up X-Real-IP {remote_host}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
