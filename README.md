@@ -77,7 +77,7 @@ Delete the workflow in the n8n editor when you no longer need it.
 3. In `caddy/Caddyfile`, delete the `tls internal` line, and set `email you@example.com` in the global block.
 4. Run `sudo docker compose up -d`. Caddy obtains and renews the certificate automatically.
 
-## This sandbox machine only
+## These notes apply to this sandbox machine only
 Docker was installed from Debian packages, and `dockerd` was started by hand because systemd is not available. `scripts/box-docker-setup.sh` restarts Docker and adds the iptables allow rule again if this machine is rebuilt or rebooted.
 
 ## Layout
