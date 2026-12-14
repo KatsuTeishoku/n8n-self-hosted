@@ -1,0 +1,314 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Self-Hosted n8n on Docker</title><style>
+@page { size: A4; margin: 16mm 15mm 18mm 15mm; @bottom-center { content: "Self-Hosted n8n on Docker  -  page " counter(page); font-size: 8pt; color: #64748b; } }
+@page :first { margin: 0; @bottom-center { content: none; } }
+* { box-sizing: border-box; }
+body { font-family: "Inter","Segoe UI","DejaVu Sans",Arial,sans-serif; font-size: 9.6pt; line-height: 1.5; color: #0f172a; margin:0; }
+.cover { height: 297mm; width: 210mm; padding: 34mm 22mm 20mm 22mm; background: linear-gradient(160deg,#0f172a 0%,#1e293b 55%,#ea4b71 160%); color:#fff; page-break-after: always; position:relative; }
+.cover .tag { letter-spacing: 2px; font-size: 9pt; color:#fda4af; text-transform: uppercase; font-weight:700; }
+.cover h1 { font-size: 34pt; line-height:1.1; margin: 10mm 0 5mm 0; font-weight: 800; }
+.cover p.sub { font-size: 13pt; color:#cbd5e1; max-width: 150mm; }
+.cover .meta { position:absolute; left:22mm; right:22mm; bottom:22mm; display:flex; gap:6mm; flex-wrap:wrap; }
+.cover .pill { background: rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 3mm 4mm; font-size: 9pt; min-width: 38mm; }
+.cover .pill b { display:block; font-size: 8pt; color:#fda4af; text-transform:uppercase; letter-spacing:1px; }
+h2 { font-size: 16pt; margin: 0 0 4mm 0; padding-bottom: 2mm; border-bottom: 2.5px solid #ea4b71; color:#0f172a; page-break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 5mm 0 2mm 0; color:#be123c; page-break-after: avoid; }
+section { page-break-before: always; }
+section.first { page-break-before: auto; }
+p { margin: 0 0 2.5mm 0; }
+code { font-family: "DejaVu Sans Mono","Consolas",monospace; font-size: 8.4pt; background:#f1f5f9; padding: 0.3mm 1.2mm; border-radius: 3px; color:#9f1239; }
+pre { font-family: "DejaVu Sans Mono","Consolas",monospace; font-size: 7.6pt; line-height:1.35; background:#0f172a; color:#e2e8f0; padding: 3.5mm 4mm; border-radius: 6px; margin: 2mm 0 4mm 0; white-space: pre-wrap; word-break: break-word; }
+pre.light { background:#f8fafc; color:#0f172a; border:1px solid #e2e8f0; }
+table { border-collapse: collapse; width:100%; margin: 2mm 0 4mm 0; font-size: 8.6pt; }
+th { background:#0f172a; color:#fff; text-align:left; padding: 1.8mm 2.4mm; font-weight:600; }
+td { padding: 1.6mm 2.4mm; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+tr { page-break-inside: avoid; }
+tbody tr:nth-child(even) td { background:#f8fafc; }
+.note { border-left: 4px solid #ea4b71; background:#fff1f2; padding: 2.5mm 4mm; border-radius: 0 6px 6px 0; margin: 3mm 0 4mm 0; }
+.ok { color:#15803d; font-weight:700; }
+.diagram { border:1px solid #e2e8f0; border-radius:10px; padding:3mm; margin: 3mm 0 4mm 0; background:#fff; }
+.diagram svg { width:100%; height:auto; display:block; }
+.stats { display:flex; gap:3mm; margin: 2mm 0 4mm 0; }
+.stat { flex:1; border:1px solid #e2e8f0; border-radius:8px; padding:3mm; text-align:center; }
+.stat b { display:block; font-size: 17pt; color:#be123c; }
+.stat span { font-size: 8pt; color:#475569; }
+ul, ol { margin: 0 0 3mm 5mm; padding-left: 4mm; } li { margin-bottom: 1mm; }
+</style></head><body>
+<div class="cover">
+ <div class="tag">DevOps / Automation Infrastructure</div>
+ <h1>Self-Hosted n8n<br>on Docker</h1>
+ <p class="sub">Production-style, 100% free stack: PostgreSQL 16, Caddy 2 reverse proxy with TLS and security headers, and automated verified backups. Built, tested and documented on a live Docker host.</p>
+ <div class="meta">
+  <div class="pill"><b>Prepared for</b>Jhaycee Anthony Acain</div>
+  <div class="pill"><b>Date</b>13 Dec 2026 (Asia/Manila)</div>
+  <div class="pill"><b>n8n</b>3.5.6 (n8nio/n8n:latest)</div>
+  <div class="pill"><b>Stack</b>Docker 26.1 + Compose 2.26</div>
+  <div class="pill"><b>Run it</b>Windows · https://localhost:8443</div>
+ </div>
+</div><section class="first"><h2>1. Architecture &amp; System Overview</h2><p>Four containers on two Docker networks. Browsers and webhook callers only ever talk to <b>Caddy</b>, which terminates TLS, adds security headers and forwards to <b>n8n</b>. n8n stores everything in <b>PostgreSQL</b>, which lives on an <i>internal-only</i> network with no route to the host or the internet. A <b>backup sidecar</b> on the same internal network runs a daily cron job that produces checksummed, restorable backups.</p><div class="diagram">
+<svg viewBox="0 0 880 400" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif">
+ <defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+ </defs>
+ <rect x="160" y="62" width="310" height="268" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="172" y="82" font-size="12" font-weight="700" fill="#1d4ed8">proxy_net (bridge)</text>
+ <rect x="320" y="104" width="550" height="262" rx="14" fill="#fef2f2" fill-opacity="0.65" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="858" y="124" font-size="12" font-weight="700" fill="#b91c1c" text-anchor="end">db_net (internal: true - no internet, no host access)</text>
+
+ <rect x="10" y="150" width="120" height="70" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+ <text x="70" y="180" font-size="13" font-weight="700" text-anchor="middle" fill="#0f172a">Browser /</text>
+ <text x="70" y="198" font-size="13" font-weight="700" text-anchor="middle" fill="#0f172a">Webhook caller</text>
+
+ <rect x="340" y="8" width="120" height="38" rx="19" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+ <text x="400" y="31" font-size="12" font-weight="700" text-anchor="middle" fill="#0f172a">Internet / APIs</text>
+
+ <rect x="175" y="150" width="120" height="70" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+ <text x="235" y="178" font-size="14" font-weight="700" text-anchor="middle" fill="#1e3a8a">Caddy 2</text>
+ <text x="235" y="196" font-size="10.5" text-anchor="middle" fill="#1e3a8a">TLS + sec. headers</text>
+ <text x="235" y="210" font-size="10.5" text-anchor="middle" fill="#1e3a8a">:8443 / :8080</text>
+
+ <rect x="340" y="150" width="120" height="70" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+ <text x="400" y="178" font-size="14" font-weight="700" text-anchor="middle" fill="#7f1d1d">n8n</text>
+ <text x="400" y="196" font-size="10.5" text-anchor="middle" fill="#7f1d1d">workflows, :5678</text>
+ <text x="400" y="210" font-size="10.5" text-anchor="middle" fill="#7f1d1d">TZ Asia/Manila</text>
+
+ <rect x="540" y="146" width="130" height="64" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+ <text x="605" y="173" font-size="14" font-weight="700" text-anchor="middle" fill="#14532d">PostgreSQL 16</text>
+ <text x="605" y="192" font-size="10.5" text-anchor="middle" fill="#14532d">:5432 (internal)</text>
+
+ <rect x="540" y="272" width="130" height="64" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+ <text x="605" y="299" font-size="14" font-weight="700" text-anchor="middle" fill="#713f12">Backup sidecar</text>
+ <text x="605" y="318" font-size="10.5" text-anchor="middle" fill="#713f12">cron 02:30 daily</text>
+
+ <rect x="340" y="268" width="120" height="38" rx="8" fill="#fff" stroke="#94a3b8"/>
+ <text x="400" y="291" font-size="11.5" text-anchor="middle" fill="#334155">vol: n8n_data</text>
+ <rect x="725" y="160" width="130" height="38" rx="8" fill="#fff" stroke="#94a3b8"/>
+ <text x="790" y="183" font-size="11.5" text-anchor="middle" fill="#334155">vol: postgres_data</text>
+ <rect x="725" y="285" width="130" height="38" rx="8" fill="#fff" stroke="#94a3b8"/>
+ <text x="790" y="308" font-size="11.5" text-anchor="middle" fill="#334155">host: ./backups</text>
+
+ <g stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#ar)">
+  <path d="M130,185 L173,185"/>
+  <path d="M295,185 L338,185"/>
+  <path d="M460,180 L538,180"/>
+  <path d="M605,270 L605,212"/>
+  <path d="M400,148 L400,48"/>
+  <path d="M670,179 L723,179"/>
+  <path d="M670,304 L723,304"/>
+  <path d="M400,220 L400,266" stroke-dasharray="3 3"/>
+ </g>
+ <path d="M538,314 L462,292" stroke="#334155" stroke-width="1.8" stroke-dasharray="5 4" fill="none" marker-end="url(#ar)"/>
+ <g font-size="10.5" fill="#334155">
+  <text x="70" y="240" text-anchor="middle">HTTPS</text>
+  <text x="316" y="176" text-anchor="middle">HTTP</text>
+  <text x="499" y="170" text-anchor="middle">SQL</text>
+  <text x="614" y="246">pg_dump</text>
+  <text x="408" y="100">outbound</text>
+  <text x="495" y="322" text-anchor="middle">tar (ro)</text>
+ </g>
+ <text x="440" y="392" font-size="11" fill="#475569" text-anchor="middle">Only Caddy publishes host ports. n8n bridges proxy_net (inbound from Caddy + outbound internet) and db_net (database).</text>
+</svg></div><h3>Request flow</h3><ol><li>Client connects to <code>https://localhost:8443</code> (or <code>http://localhost:8080</code>, which is redirected to HTTPS).</li><li>Caddy terminates TLS (<code>tls internal</code> locally), applies security headers, hides the <code>Server</code> header and reverse-proxies to <code>n8n:5678</code>. WebSockets work natively; <code>flush_interval -1</code> keeps SSE/streaming unbuffered.</li><li>n8n trusts exactly one proxy hop (<code>N8N_PROXY_HOPS=1</code>) so client IPs and the HTTPS scheme are read correctly, and builds webhook URLs from <code>WEBHOOK_URL</code>.</li><li>n8n reads/writes workflows, credentials (encrypted with <code>N8N_ENCRYPTION_KEY</code>) and execution history in PostgreSQL.</li></ol><table><thead><tr><th>Service</th><th>Image</th><th>Role</th><th>Networks</th><th>Host ports</th></tr></thead><tbody><tr><td><code>postgres</code></td><td>postgres:16-alpine (16.16)</td><td>Primary datastore, volume <code>postgres_data</code></td><td>db_net</td><td>none</td></tr><tr><td><code>n8n</code></td><td>n8nio/n8n:latest (3.5.6)</td><td>Workflow engine / editor / webhooks</td><td>db_net, proxy_net</td><td>none</td></tr><tr><td><code>caddy</code></td><td>caddy:2-alpine (2.11.9)</td><td>TLS termination, headers, reverse proxy</td><td>proxy_net</td><td>8443 (HTTPS), 8080 (HTTP)</td></tr><tr><td><code>backup</code></td><td>local build from postgres:16-alpine + tzdata</td><td>Cron + pg_dump + tar + SHA-256 + retention</td><td>db_net</td><td>none</td></tr></tbody></table></section><section><h2>2. Project Structure &amp; Component Breakdown</h2><pre class="light">/workspace/n8n-self-hosted
++-- docker-compose.yml        4 services, 2 networks, 4 named volumes
++-- .env                      generated secrets, chmod 600 (git-ignored)
++-- .env.example              safe placeholders, fully commented
++-- .gitignore                excludes .env, backups/, logs
++-- README.md                 quick start + verification commands
++-- caddy/Caddyfile           TLS, headers, reverse proxy, HTTP-&gt;HTTPS redirect
++-- backup/
+|   +-- Dockerfile            postgres:16-alpine + tzdata
+|   +-- entrypoint.sh         writes crontab from BACKUP_CRON, runs crond
++-- scripts/
+|   +-- generate-env.sh       creates .env with random secrets (never overwrites)
+|   +-- backup.sh             pg_dump + data archive + SHA-256 + retention
+|   +-- restore.sh            checksum-verified, destructive restore (--yes)
+|   +-- test-restore.sh       non-destructive restore into a temp database
+|   +-- verify.sh             44-check end-to-end verification
+|   +-- benchmark.sh          latency, resources, backup/restore benchmark
+|   +-- lib.sh                shared helpers (docker/sudo detection)
+|   +-- box-docker-setup.sh   sandbox-only: start dockerd + iptables allow rule
++-- workflows/smoke-test-webhook.json   webhook smoke-test workflow
++-- backups/                  &lt;YYYYMMDD-HHMMSS&gt;/ sets + "latest" symlink (root-only)
++-- docs/                     this PDF + build-pdf.py (its generator)
++-- test-evidence/            raw output of every verification run</pre><table><thead><tr><th>Component</th><th>What it does and why</th></tr></thead><tbody><tr><td><b>docker-compose.yml</b></td><td>Declares the stack. Health-gated start order: postgres &rarr; n8n &rarr; caddy; backup waits for postgres. Every service has <code>restart: unless-stopped</code> and a healthcheck.</td></tr><tr><td><b>Caddyfile</b></td><td>One site block driven by <code>N8N_HOST</code>. Local certificates come from Caddy's internal CA; switching to a real domain only requires deleting <code>tls internal</code>. A dedicated HTTP block redirects to HTTPS while preserving the non-standard local port.</td></tr><tr><td><b>backup sidecar</b></td><td>Alpine image with <code>pg_dump</code>, <code>psql</code>, busybox <code>crond</code>, <code>tar</code> and <code>sha256sum</code>. Mounts n8n_data <b>read-only</b>, <code>./scripts</code> read-only and <code>./backups</code> read-write. Same <code>backup.sh</code> runs from cron and by hand (the host wrapper re-executes it inside the sidecar).</td></tr><tr><td><b>restore.sh / test-restore.sh</b></td><td>restore.sh verifies checksums first, stops n8n+Caddy, recreates the database, loads the dump, restores the data volume and restarts. test-restore.sh proves restorability without touching the live DB.</td></tr><tr><td><b>verify.sh</b></td><td>Exit code 0 only if all checks pass; usable in CI or monitoring. <code>--skip-restore-test</code> for a fast run.</td></tr></tbody></table></section><section><h2>3. Security &amp; Production Hardening</h2><table><thead><tr><th>Control</th><th>Implementation</th><th>How it was verified</th></tr></thead><tbody><tr><td>Network isolation</td><td>PostgreSQL and the backup sidecar sit on <code>db_net</code> (<code>internal: true</code>): no internet, no host route. n8n and PostgreSQL publish <b>no</b> host ports; only Caddy does.</td><td>verify.sh &sect;2: internal flag, <code>docker port</code> empty, nothing listening on 5432/5678; wget from the sidecar to the internet fails ("bad address").</td></tr><tr><td>TLS</td><td>Caddy terminates TLS 1.2/1.3 with HTTP/2 and HTTP/3. Local: <code>tls internal</code>. Production: automatic Let's Encrypt issuance and renewal.</td><td>Certificate issuer checked as Caddy Local Authority; HTTPS answers HTTP/2 200.</td></tr><tr><td>Security headers</td><td>HSTS (1 year, includeSubDomains), <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: SAMEORIGIN</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, <code>Permissions-Policy</code> (camera, mic, geolocation, payment, usb off); <code>Server</code> header removed. n8n adds its own CSP.</td><td>5 header checks + Server-hidden check pass.</td></tr><tr><td>HTTP&rarr;HTTPS</td><td>Explicit 301 redirect that keeps the port.</td><td><code>http://localhost:8080/x?y=1</code> &rarr; <code>https://localhost:8443/x?y=1</code>.</td></tr><tr><td>Secrets</td><td><code>.env</code> generated with <code>openssl rand</code> (24-byte DB password, 32-byte encryption key), mode 600, git-ignored. Compose refuses to start if a required secret is missing. Backups are root-only (umask 077) because they contain the n8n config.</td><td>File mode inspected; secrets appear nowhere in this document or the test evidence.</td></tr><tr><td>Least privilege</td><td><code>no-new-privileges:true</code> on all services; n8n and Caddy run with <code>cap_drop: ALL</code> (Caddy re-adds only NET_BIND_SERVICE); n8n runs as non-root <code>node</code>; backup mounts n8n data read-only; code nodes cannot read env vars (<code>N8N_BLOCK_ENV_ACCESS_IN_NODE</code>).</td><td>All four services healthy with these restrictions applied.</td></tr><tr><td>Data minimisation</td><td><code>EXECUTIONS_DATA_PRUNE=true</code>, <code>EXECUTIONS_DATA_MAX_AGE=168</code> (7 days), max 50,000 executions; telemetry, version-check and personalisation prompts disabled.</td><td>Env values asserted inside the running container.</td></tr><tr><td>Proxy trust</td><td><code>N8N_PROXY_HOPS=1</code> (exactly one trusted proxy) and <code>N8N_SECURE_COOKIE=true</code>.</td><td>Env asserted; editor reachable over HTTPS.</td></tr><tr><td>Resilience</td><td>Healthchecks on every service, <code>restart: unless-stopped</code>, atomic backups (temp dir then rename), checksum-gated restores.</td><td>Tamper test: a corrupted dump is rejected before anything is changed.</td></tr></tbody></table><div class="note"><b>Production notes.</b> Pin <code>n8nio/n8n</code> to an explicit version tag instead of <code>latest</code> and upgrade deliberately; keep an off-box copy of <code>.env</code> and <code>./backups</code>; run a host firewall allowing only 80/443/SSH; protect the n8n owner account with a strong password and 2FA.</div></section><section><h2>4. Configuration &amp; Environment Variables</h2><p><code>.env.example</code> ships with placeholders only. <code>scripts/generate-env.sh</code> fills the secrets with random values and sets mode 600.</p><table><thead><tr><th>Variable (.env)</th><th>Example / placeholder</th><th>Purpose</th></tr></thead><tbody><tr><td>POSTGRES_DB / POSTGRES_USER</td><td>n8n / n8n</td><td>Database name and role</td></tr><tr><td>POSTGRES_PASSWORD</td><td>CHANGE_ME_strong_random_password</td><td>Database password (generated: 48 hex chars)</td></tr><tr><td>N8N_ENCRYPTION_KEY</td><td>CHANGE_ME_64_hex_chars</td><td>Encrypts stored credentials. <b>Back it up</b>: losing it makes credentials unrecoverable</td></tr><tr><td>N8N_HOST</td><td>localhost</td><td>Public host name (also Caddy site address)</td></tr><tr><td>WEBHOOK_URL</td><td>https://localhost:8443/</td><td>Base URL n8n advertises for webhooks / editor</td></tr><tr><td>HTTP_PORT / HTTPS_PORT</td><td>8080 / 8443</td><td>Host and container ports for Caddy (80 / 443 in production)</td></tr><tr><td>TZ / GENERIC_TIMEZONE</td><td>Asia/Manila</td><td>Container time zone and n8n scheduling time zone</td></tr><tr><td>BACKUP_CRON</td><td>"30 2 * * *"</td><td>Backup schedule (cron syntax, evaluated in TZ; keep the quotes)</td></tr><tr><td>BACKUP_RETENTION</td><td>7</td><td>Number of newest backup sets to keep</td></tr></tbody></table><h3>n8n environment set by docker-compose.yml</h3><table><thead><tr><th>Setting</th><th>Value</th><th>Why</th></tr></thead><tbody><tr><td>DB_TYPE / DB_POSTGRESDB_*</td><td>postgresdb, host <code>postgres</code>, port 5432</td><td>Use PostgreSQL instead of SQLite</td></tr><tr><td>N8N_PROTOCOL / N8N_PORT</td><td>https / 5678</td><td>Correct URLs behind TLS proxy</td></tr><tr><td>N8N_PROXY_HOPS</td><td>1</td><td>Trust one proxy (Caddy)</td></tr><tr><td>N8N_SECURE_COOKIE</td><td>true</td><td>Cookies only over HTTPS</td></tr><tr><td>GENERIC_TIMEZONE, TZ</td><td>Asia/Manila</td><td>Schedules and logs in local time</td></tr><tr><td>EXECUTIONS_DATA_PRUNE / _MAX_AGE</td><td>true / 168 (hours)</td><td>Automatic cleanup after 7 days</td></tr><tr><td>EXECUTIONS_DATA_PRUNE_MAX_COUNT</td><td>50000</td><td>Hard cap on stored executions</td></tr><tr><td>N8N_RUNNERS_ENABLED</td><td>true</td><td>Code nodes run in isolated task runners</td></tr><tr><td>N8N_BLOCK_ENV_ACCESS_IN_NODE</td><td>true</td><td>Workflows cannot read container env (secrets)</td></tr><tr><td>N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS</td><td>true</td><td>Config file kept at mode 600</td></tr><tr><td>N8N_DIAGNOSTICS_ENABLED, N8N_VERSION_NOTIFICATIONS_ENABLED</td><td>false</td><td>No telemetry / phone-home</td></tr></tbody></table><h3>Caddy configuration (excerpt)</h3><pre class="light">{$N8N_HOST:localhost} {
+    tls internal                      # PRODUCTION: delete this line -> automatic Let's Encrypt
+    encode zstd gzip
+    header { Strict-Transport-Security "max-age=31536000; includeSubDomains"
+             X-Content-Type-Options "nosniff"   X-Frame-Options "SAMEORIGIN"
+             Referrer-Policy "strict-origin-when-cross-origin"
+             Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+             -Server }
+    reverse_proxy n8n:5678 { flush_interval -1  health_uri /healthz  health_interval 15s }
+}</pre></section><section><h2>5. Automated Backup &amp; Restore Workflow</h2><table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody><tr><td>Scheduler</td><td>busybox <code>crond</code> inside the <code>n8n-backup</code> sidecar; crontab generated at start from <code>BACKUP_CRON</code></td></tr><tr><td>Schedule</td><td>Daily at <b>02:30 Asia/Manila</b> (<code>30 2 * * *</code>); output goes to the container log</td></tr><tr><td>Retention</td><td>Newest <b>7</b> sets kept; older sets deleted after each successful backup</td></tr><tr><td>Location</td><td><code>./backups/&lt;YYYYMMDD-HHMMSS&gt;/</code> plus a <code>latest</code> symlink; root-only permissions</td></tr><tr><td>Each set contains</td><td><code>n8n_db.sql.gz</code> (pg_dump, no owner/ACL), <code>n8n_data.tar.gz</code> (n8n config volume), <code>manifest.txt</code> (time, DB, PG version, table count), <code>SHA256SUMS</code></td></tr><tr><td>Integrity</td><td>Both archives are test-read (<code>gzip -t</code>) and checksummed immediately; the set is published by atomic rename so a half-written backup never appears</td></tr></tbody></table><h3>Backup procedure (backup.sh)</h3><ol><li>Create <code>.tmp-&lt;stamp&gt;</code>, dump PostgreSQL through gzip, archive <code>/n8n-data</code>.</li><li>Write manifest, compute and immediately re-verify SHA-256 sums.</li><li>Rename to final name, update <code>latest</code>, prune beyond retention.</li></ol><h3>Restore procedure</h3><pre class="light"># 1. dry run - verifies checksums only, changes nothing
+./scripts/restore.sh latest
+# 2. real restore (replaces live DB + n8n data)
+./scripts/restore.sh 20261213-025434 --yes
+# internally: sha256sum -c  ->  stop caddy+n8n  ->  DROP/CREATE DATABASE  ->  gunzip | psql
+#             -> wipe + untar n8n data volume  ->  start n8n + caddy
+./scripts/verify.sh   # confirm</pre><h3>Restore without risk (test-restore.sh)</h3><p>Creates a temporary database, loads the latest dump, compares table and migration counts with the live database, then drops it. <code>verify.sh</code> runs this every time.</p><div class="note"><b>Disaster recovery:</b> backups on the same disk do not protect against disk loss. Regularly copy <code>./backups</code> and <code>.env</code> (with the encryption key) to another machine or storage. Without <code>N8N_ENCRYPTION_KEY</code>, restored credentials cannot be decrypted.</div></section><section><h2>6. Live Verification &amp; Test Results</h2><p>All results below were produced on this box on 13 Dec 2026 (Asia/Manila), against the running stack. <span class="ok">Final automated run: 44 passed, 0 failed.</span></p><div class="stats"><div class="stat"><b>4/4</b><span>containers healthy</span></div><div class="stat"><b>44/44</b><span>verify.sh checks</span></div><div class="stat"><b>200</b><span>DB tables / 397 migrations</span></div><div class="stat"><b>OK</b><span>real restore round-trip</span></div></div><h3>Environment</h3><table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody><tr><td>Host</td><td>Debian 13 (trixie) VM, 15.6 GiB RAM, 114 GB free disk</td></tr><tr><td>Docker</td><td>Engine 26.1.5, Compose 2.26.1 (installed from Debian packages; daemon started manually, no systemd)</td></tr><tr><td>Images</td><td>n8n 3.5.6, PostgreSQL 16.16, Caddy 2.11.9</td></tr><tr><td>Idle resource use</td><td>n8n ~384 MiB, PostgreSQL ~83 MiB, Caddy ~14 MiB, backup ~1 MiB; CPU &lt; 1%</td></tr><tr><td>Host ports</td><td>8443 (HTTPS), 8080 (HTTP) - confirmed free beforehand</td></tr></tbody></table><h3>Automated end-to-end verification (scripts/verify.sh)</h3><pre>== 1. Containers ==
+  PASS  postgres: running/healthy
+  PASS  n8n: running/healthy
+  PASS  caddy: running/healthy
+  PASS  backup: running/healthy
+
+== 2. Network isolation ==
+  PASS  db_net is internal (no internet route)
+  PASS  postgres publishes no host port
+  PASS  n8n publishes no host port
+  PASS  nothing on host listens on 5432/5678
+  PASS  only caddy publishes ports (8080,8443)
+  PASS  n8n runs with no-new-privileges
+
+== 3. Reverse proxy, TLS and security headers (https://localhost:8443) ==
+  PASS  HTTPS responds 200 (HTTP/2)
+  PASS  TLS cert issued by Caddy internal CA
+  PASS  header present: strict-transport-security
+  PASS  header present: x-content-type-options
+  PASS  header present: x-frame-options
+  PASS  header present: referrer-policy
+  PASS  header present: permissions-policy
+  PASS  Server header hidden
+  PASS  HTTP :8080 redirects to HTTPS
+
+== 4. n8n application via proxy ==
+  PASS  /healthz returns {&quot;status&quot;:&quot;ok&quot;}
+  PASS  UI (/) serves the n8n editor
+  PASS  REST API /rest/settings returns JSON
+  PASS  public API reachable (401 w/o key)
+  PASS  WebSocket endpoint proxied (not 502/404)
+  PASS  published webhook answers through TLS proxy (tz Asia/Manila)
+  PASS  n8n env TZ=Asia/Manila
+  PASS  n8n env GENERIC_TIMEZONE=Asia/Manila
+  PASS  n8n env N8N_PROXY_HOPS=1
+  PASS  n8n env EXECUTIONS_DATA_PRUNE=true
+  PASS  n8n env EXECUTIONS_DATA_MAX_AGE=168
+  PASS  n8n env DB_TYPE=postgresdb
+  PASS  n8n env WEBHOOK_URL=https://localhost:8443/
+  PASS  N8N_ENCRYPTION_KEY set (value not shown)
+
+== 5. PostgreSQL ==
+  PASS  n8n tables initialised: 200 tables, 397 migrations (PostgreSQL 16.16)
+  PASS  table exists: workflow_entity
+  PASS  table exists: credentials_entity
+  PASS  table exists: execution_entity
+  PASS  table exists: user
+
+== 6. Backups ==
+  PASS  latest backup: 20261213-025549
+  PASS  SHA-256 checksums verify
+  PASS  db dump is valid gzip
+  PASS  n8n data archive lists
+  PASS  cron schedule installed in sidecar
+      schedule: 30 2 * * *  (TZ Asia/Manila), retention 7, sets on disk: 4
+
+== 7. Restore test (temporary database, live DB untouched) ==
+      checksums: n8n_db.sql.gz: OK n8n_data.tar.gz: OK manifest.txt: OK 
+      backup: 20261213-025549 | tables live=200 restored=200 | migrations live=397 restored=397
+      RESTORE TEST PASSED (temp db &#x27;n8n_restore_test_133905&#x27; dropped on exit)
+  PASS  backup is restorable
+
+== RESULT: 44 passed, 0 failed ==</pre></section><section class="first"><h3>Additional tests: cron, retention, tamper, destructive restore</h3><p>The cron schedule was temporarily set to every minute to prove the scheduler fires on its own, then reverted to <code>30 2 * * *</code>. Retention was exercised with a limit of 2. A deliberately corrupted copy of a dump was rejected by <code>restore.sh</code> before any change. Finally a marker row was inserted, backed up, deleted (simulated data loss) and recovered by a real <code>restore.sh --yes</code>.</p><pre>##### A. cron-triggered backup (schedule temporarily set to every minute)
+ Container n8n-backup  Started
+[backup] schedule: &#x27;* * * * *&#x27; (TZ=Asia/Manila), retention: 7
+[backup] 2026-12-13 02:53:00 PST starting -&gt; /backups/20261213-025300
+[backup] done: 20261213-025300 (124.0K), kept 2/7
+[backup] 2026-12-13 02:54:00 PST starting -&gt; /backups/20261213-025400
+[backup] done: 20261213-025400 (128.0K), kept 3/7
+backups/20261213-025134
+backups/20261213-025300
+backups/20261213-025400
+
+##### reverting schedule to .env value
+ Container n8n-backup  Started
+30 2 * * * /scripts/backup.sh &gt;&gt; /proc/1
+
+##### B. retention (keep 2)
+[backup] retention: removing 20261213-025134
+[backup] done: 20261213-025422 (128.0K), kept 2/2
+[backup] retention: removing 20261213-025400
+[backup] done: 20261213-025424 (128.0K), kept 2/2
+[backup] retention: removing 20261213-025422
+[backup] done: 20261213-025425 (128.0K), kept 2/2
+backups/20261213-025424
+backups/20261213-025425
+
+##### C. tamper test
+Backup set : backups/29991231-235959
+[1/5] verifying SHA-256 checksums ...
+n8n_db.sql.gz: FAILED
+n8n_data.tar.gz: OK
+manifest.txt: OK
+sha256sum: WARNING: 1 of 3 computed checksums did NOT match
+
+backups/20261213-025424
+backups/20261213-025425
+
+##### D. real destructive restore round-trip
+INSERT 0 1
+marker before backup: 1
+[backup] done: 20261213-025434 (128.0K), kept 3/7
+DELETE 1
+marker after deletion (simulated data loss): 0
+ Container n8n-postgres  Running
+ Container n8n  Created
+ Container n8n-caddy  Created
+ Container n8n-postgres  Waiting
+ Container n8n-postgres  Healthy
+ Container n8n  Starting
+ Container n8n  Started
+ Container n8n  Waiting
+ Container n8n  Healthy
+ Container n8n-caddy  Starting
+ Container n8n-caddy  Started
+Restore complete from 20261213-025434. Run scripts/verify.sh to confirm.
+n8n health: healthy
+marker after restore: 1
+DELETE 1
+marker cleaned: 0
+{&quot;status&quot;:&quot;ok&quot;}</pre><h3>Smoke-test workflow through the full chain</h3><p>An imported and published webhook workflow answered through the Caddy TLS endpoint: <code>GET https://localhost:8443/webhook/smoke-test</code> returned <code>{"status":"ok","tz":"GMT+8 Asia/Manila"}</code>, proving <code>WEBHOOK_URL</code>, proxying, the database and the Manila time zone together. It is still installed and active (see README to remove it).</p></section><section class="first"><h2 style="margin-top:6mm">Issues Encountered &amp; Resolutions</h2><table><thead><tr><th>#</th><th>Issue</th><th>Resolution</th></tr></thead><tbody><tr><td>1</td><td>Docker was not installed on the box.</td><td>Installed <code>docker.io</code> and <code>docker-compose</code> from Debian repositories; started <code>dockerd</code> manually (no systemd). hello-world ran successfully.</td></tr><tr><td>2</td><td>Containers could not talk to each other (n8n: "database connection timeout"; pg_isready: no response).</td><td>The box has a legacy-iptables <code>FORWARD</code> policy of DROP that blocked Docker bridge traffic. Added two ACCEPT rules for bridge interfaces in <code>DOCKER-USER</code> (<code>scripts/box-docker-setup.sh</code>). Docker's own nft isolation rules still enforce the internal network. Sandbox-specific; not needed on a normal host.</td></tr><tr><td>3</td><td>HTTP redirect pointed to <code>https://localhost/</code> (port lost).</td><td>Disabled Caddy auto-redirects and added an explicit redirect block that preserves <code>HTTPS_PORT</code>.</td></tr><tr><td>4</td><td>Host-side <code>backup.sh</code> tried to run locally because the host also has <code>pg_dump</code>.</td><td>Detection now uses an explicit <code>IN_BACKUP_CONTAINER</code> variable set only in the sidecar.</td></tr><tr><td>5</td><td>Sourcing <code>.env</code> in shell failed on the unquoted cron expression.</td><td>Quoted <code>BACKUP_CRON="30 2 * * *"</code> in <code>.env</code> and <code>.env.example</code>.</td></tr><tr><td>6</td><td>First verify run: 41 passed / 2 failed (issue 5, plus the backup container still in its health start period).</td><td>Fixed and re-run; the first failing run is kept in <code>test-evidence/verify-run-1.txt</code> for transparency.</td></tr><tr><td>7</td><td>Caddy logs "certutil not available" and UDP buffer warnings.</td><td>Harmless: the internal CA is not installed in a system trust store inside the container; browsers show a one-time warning for the local certificate.</td></tr><tr><td>8</td><td>Backup files are owned by root with mode 600.</td><td>Intentional (they contain n8n config). Read them with <code>sudo</code> or through the sidecar; <code>verify.sh</code> does so automatically.</td></tr></tbody></table><div class="note"><b>Persistence caveat (sandbox):</b> the stack restarts automatically only while <code>dockerd</code> is running. If the box is rebuilt or rebooted, run <code>scripts/box-docker-setup.sh</code> then <code>docker compose up -d</code>. Volumes live in <code>/var/lib/docker</code>.</div></section><section><h2>7. How to Run This on Your Windows PC</h2>
+<p>You do not compile n8n. Docker pulls the official image <code>n8nio/n8n:latest</code>, and the editor is already inside it. On this PC, open <code>https://localhost:8443</code> after the four services are healthy.</p>
+<h3>A. What has to be running</h3>
+<ul>
+<li><b>Docker Desktop</b> for Windows, with the engine started (the whale icon says Running). WSL 2 is the usual backend.</li>
+<li><b>Command Prompt</b>. The commands below are for <code>cmd.exe</code>.</li>
+<li>The folder that contains <code>docker-compose.yml</code>:</li>
+</ul>
+<pre class="light">F:\Lenovo Slim 5i Pro - Jhaycee\USC MS CPE-A2\Work Files\Projects\n8n\1. Self-hosted-n8n-Docker\n8n-self-hosted</pre>
+<p>Open that folder in File Explorer. Click the address bar, type <code>cmd</code>, and press Enter. Command Prompt then starts already inside <code>n8n-self-hosted</code>. Every command below assumes that window.</p>
+<h3>B. Generate .env (do this once)</h3>
+<p>Skip this if <code>.env</code> already exists. In Command Prompt, run:</p>
+<pre class="light">scripts\generate-env.cmd</pre>
+<p>That script refuses to overwrite an existing <code>.env</code>. It does these steps:</p>
+<ol>
+<li><b>Read the template.</b> It reads <code>.env.example</code> in this folder.</li>
+<li><b>Database password.</b> It builds <code>POSTGRES_PASSWORD</code> from 48 random hex characters.</li>
+<li><b>Encryption key.</b> It builds <code>N8N_ENCRYPTION_KEY</code> from 64 random hex characters.</li>
+<li><b>Write .env.</b> It saves both values into <code>.env</code> and leaves the other settings, including the backup schedule, unchanged.</li>
+<li><b>Save the key.</b> The window prints <code>N8N_ENCRYPTION_KEY=...</code>. Copy that value somewhere safe. Without it, stored credentials cannot be decrypted.</li>
+</ol>
+<p>In Git Bash, <code>./scripts/generate-env.sh</code> does the same thing.</p>
+<h3>C. Start the stack and open the n8n UI</h3>
+<pre class="light">docker compose up -d --build
+docker compose ps</pre>
+<p>Wait until <code>postgres</code>, <code>n8n</code>, <code>caddy</code>, and <code>backup</code> are <b>healthy</b>. The first start downloads images and can take several minutes. n8n allows about 40 seconds before its health check passes.</p>
+<p>Open <code>https://localhost:8443</code>. The browser warns about Caddy's local certificate (<code>tls internal</code>). Continue, then create the owner account. That page is the n8n editor. <code>http://localhost:8080</code> only redirects to HTTPS. PostgreSQL (5432) and n8n (5678) are not published on this PC, so always use port 8443.</p>
+<pre class="light">curl.exe -k https://localhost:8443/healthz
+# {"status":"ok"}</pre>
+<h3>D. Everyday commands</h3>
+<p>Run these from the same folder, with Docker Desktop running.</p>
+<pre class="light">docker compose ps                  # status of all 4 services
+docker compose logs -f n8n         # live logs (Ctrl+C to stop)
+docker compose restart n8n
+docker compose down                # stop; workflows and the database stay
+docker compose pull                # upgrade images (back up first)
+docker compose up -d</pre>
+<div class="note"><b>Do not run</b> <code>docker compose down -v</code> unless you mean to delete the database and every workflow. The <code>-v</code> flag removes the Docker volumes.</div>
+<h3>E. Optional shell scripts</h3>
+<p><code>verify.sh</code>, <code>backup.sh</code>, <code>restore.sh</code>, and <code>benchmark.sh</code> are bash scripts. Run them from Git Bash or WSL in this folder. Command Prompt cannot run them. You do not need them to open the UI. A check on this PC on 14 Dec 2026 passed 44/44.</p>
+<h3>F. Switch to a real domain with automatic Let's Encrypt</h3><ol><li><b>DNS:</b> create an A (and AAAA) record, e.g. <code>n8n.example.com</code>, pointing to the server's public IP.</li><li><b>Firewall / router:</b> allow inbound TCP 80 and 443 (and UDP 443 for HTTP/3). Port 80 is needed for the ACME challenge.</li><li><b>.env:</b> <code>N8N_HOST=n8n.example.com</code>, <code>WEBHOOK_URL=https://n8n.example.com/</code>, <code>HTTP_PORT=80</code>, <code>HTTPS_PORT=443</code>.</li><li><b>caddy/Caddyfile:</b> delete the <code>tls internal</code> line; optionally uncomment <code>email you@example.com</code> in the global block for expiry notices.</li><li><b>Apply:</b> <code>docker compose up -d</code>, then watch <code>docker compose logs -f caddy</code> for "certificate obtained successfully". Test with <code>curl -I https://n8n.example.com/healthz</code> (no <code>-k</code> now).</li><li><b>Update OAuth/webhook callbacks</b> in any external service that used the old URL.</li></ol><h3>G. Production hardening checklist</h3><table><tbody><tr><td>&#9744; Pin <code>n8nio/n8n</code> and <code>caddy</code> to explicit version tags</td><td>&#9744; Off-box copy of <code>./backups</code> + <code>.env</code> (encryption key) on a schedule</td></tr><tr><td>&#9744; Quarterly restore drill with <code>restore.sh</code> on a spare host</td><td>&#9744; Host firewall (ufw/nftables): allow 22, 80, 443 only</td></tr><tr><td>&#9744; Strong owner password + 2FA in n8n</td><td>&#9744; OS auto-updates; monthly image refresh</td></tr><tr><td>&#9744; Monitor <code>/healthz</code> externally (e.g. free UptimeRobot)</td><td>&#9744; Rotate <code>POSTGRES_PASSWORD</code> if it is ever exposed</td></tr></tbody></table></section><section><h2>8. Results with Numbers, Findings, and Interpretation</h2><p>Benchmarks were collected on the live stack with <code>scripts/benchmark.sh</code> on 2026-12-13 03:19 (Asia/Manila). Latency figures use <b>20 sequential requests per endpoint</b> from the same host through Caddy over TLS. Raw output: <code>test-evidence/benchmark-results.txt</code> and <code>.json</code>.</p><div class="stats"><div class="stat"><b>4.13 ms</b><span>/healthz p50 via HTTPS</span></div><div class="stat"><b>497 MiB</b><span>total RAM, 4 containers</span></div><div class="stat"><b>0.45 s</b><span>backup run</span></div><div class="stat"><b>176 KB</b><span>one backup set</span></div><div class="stat"><b>44/44</b><span>verify.sh checks</span></div></div><h3>8.1 Container resource usage (idle stack, <code>docker stats --no-stream</code>)</h3><table><thead><tr><th>Container</th><th>CPU</th><th>Memory usage / limit</th><th>Memory %</th><th>PIDs</th></tr></thead><tbody><tr><td>n8n</td><td>0.11%</td><td>400.2MiB / 15.63GiB</td><td>2.50%</td><td>29</td></tr><tr><td>n8n-postgres</td><td>0.53%</td><td>78.39MiB / 15.63GiB</td><td>0.49%</td><td>8</td></tr><tr><td>n8n-caddy</td><td>0.00%</td><td>16.39MiB / 15.63GiB</td><td>0.10%</td><td>13</td></tr><tr><td>n8n-backup</td><td>0.00%</td><td>2.445MiB / 15.63GiB</td><td>0.02%</td><td>1</td></tr></tbody></table><div class="diagram"><svg viewBox="0 0 820 192" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif"><text x="102" y="43.0" font-size="11.5" fill="#0f172a" text-anchor="end">n8n</text><rect x="110" y="29.0" width="525.0" height="22" rx="4" fill="#dc2626"/><text x="643.0" y="44.0" font-size="11" font-weight="700" fill="#0f172a">400.2 MiB &middot; CPU 0.11%</text><text x="102" y="77.0" font-size="11.5" fill="#0f172a" text-anchor="end">postgres</text><rect x="110" y="63.0" width="102.8" height="22" rx="4" fill="#16a34a"/><text x="220.8" y="78.0" font-size="11" font-weight="700" fill="#0f172a">78.4 MiB &middot; CPU 0.53%</text><text x="102" y="111.0" font-size="11.5" fill="#0f172a" text-anchor="end">caddy</text><rect x="110" y="97.0" width="21.5" height="22" rx="4" fill="#2563eb"/><text x="139.5" y="112.0" font-size="11" font-weight="700" fill="#0f172a">16.4 MiB &middot; CPU 0.00%</text><text x="102" y="145.0" font-size="11.5" fill="#0f172a" text-anchor="end">backup</text><rect x="110" y="131.0" width="3.2" height="22" rx="4" fill="#ca8a04"/><text x="121.2" y="146.0" font-size="11" font-weight="700" fill="#0f172a">2.4 MiB &middot; CPU 0.00%</text><text x="110" y="184" font-size="10.5" fill="#64748b">Total across 4 containers: 497.4 MiB of 15.63 GiB host RAM (3.1%)</text></svg></div><h3>8.2 Latency through the reverse proxy</h3><table><thead><tr><th>Endpoint</th><th>min</th><th>p50</th><th>p95</th><th>mean</th><th>max</th><th>failed</th></tr></thead><tbody><tr><td>HTTPS /healthz</td><td>3.68</td><td>4.13</td><td>4.74</td><td>4.23</td><td>6.42</td><td>0</td></tr><tr><td>HTTP :8080 &rarr; HTTPS redirect</td><td>0.32</td><td>0.43</td><td>0.56</td><td>0.43</td><td>0.66</td><td>0</td></tr><tr><td>HTTPS published webhook</td><td>22.51</td><td>23.63</td><td>30.63</td><td>24.79</td><td>36.50</td><td>0</td></tr><tr><td>HTTPS editor page /</td><td>6.21</td><td>7.00</td><td>13.78</td><td>8.07</td><td>19.19</td><td>0</td></tr></tbody></table><div class="diagram"><svg viewBox="0 0 820 300" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif"><line x1="60" y1="250.0" x2="810" y2="250.0" stroke="#e2e8f0"/><text x="54" y="253.0" font-size="10" fill="#64748b" text-anchor="end">0</text><line x1="60" y1="195.0" x2="810" y2="195.0" stroke="#e2e8f0"/><text x="54" y="198.0" font-size="10" fill="#64748b" text-anchor="end">10</text><line x1="60" y1="140.0" x2="810" y2="140.0" stroke="#e2e8f0"/><text x="54" y="143.0" font-size="10" fill="#64748b" text-anchor="end">19</text><line x1="60" y1="85.0" x2="810" y2="85.0" stroke="#e2e8f0"/><text x="54" y="88.0" font-size="10" fill="#64748b" text-anchor="end">29</text><line x1="60" y1="30.0" x2="810" y2="30.0" stroke="#e2e8f0"/><text x="54" y="33.0" font-size="10" fill="#64748b" text-anchor="end">38</text><text x="14" y="16" font-size="10" fill="#64748b">ms</text><rect x="103.5" y="226.3" width="46" height="23.7" rx="3" fill="#2563eb"/><text x="126.5" y="222.3" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">4.13</text><rect x="155.5" y="222.8" width="46" height="27.2" rx="3" fill="#ea4b71"/><text x="178.5" y="218.8" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">4.74</text><text x="152.5" y="268" font-size="11" fill="#334155" text-anchor="middle">/healthz</text><rect x="288.5" y="247.5" width="46" height="2.5" rx="3" fill="#2563eb"/><text x="311.5" y="243.5" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">0.43</text><rect x="340.5" y="246.8" width="46" height="3.2" rx="3" fill="#ea4b71"/><text x="363.5" y="242.8" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">0.56</text><text x="337.5" y="268" font-size="11" fill="#334155" text-anchor="middle">HTTP to HTTPS</text><rect x="473.5" y="114.2" width="46" height="135.8" rx="3" fill="#2563eb"/><text x="496.5" y="110.2" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">23.63</text><rect x="525.5" y="74.0" width="46" height="176.0" rx="3" fill="#ea4b71"/><text x="548.5" y="70.0" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">30.63</text><text x="522.5" y="268" font-size="11" fill="#334155" text-anchor="middle">webhook</text><rect x="658.5" y="209.8" width="46" height="40.2" rx="3" fill="#2563eb"/><text x="681.5" y="205.8" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">7.00</text><rect x="710.5" y="170.8" width="46" height="79.2" rx="3" fill="#ea4b71"/><text x="733.5" y="166.8" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">13.78</text><text x="707.5" y="268" font-size="11" fill="#334155" text-anchor="middle">editor /</text><rect x="670" y="8" width="12" height="12" fill="#2563eb"/><text x="686" y="18" font-size="10.5" fill="#334155">p50</text><rect x="730" y="8" width="12" height="12" fill="#ea4b71"/><text x="746" y="18" font-size="10.5" fill="#334155">p95</text><line x1="60" y1="250" x2="810" y2="250" stroke="#94a3b8"/></svg></div><h3>8.3 Backup, restore and verification</h3><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Backup execution time (wall clock, incl. <code>docker compose exec</code>)</td><td><b>0.45 s</b></td></tr><tr><td><code>n8n_db.sql.gz</code> (PostgreSQL dump)</td><td>136 KB (135,730 bytes)</td></tr><tr><td><code>n8n_data.tar.gz</code> (n8n config volume)</td><td>28 KB (26,511 bytes)</td></tr><tr><td>Total backup set size</td><td>176 KB</td></tr><tr><td>Temporary-DB restore test (checksum + load + compare + drop)</td><td><b>2.50 s</b> &mdash; tables live=200 restored=200, migrations 397=397, PASSED</td></tr><tr><td>Backup schedule / retention</td><td>daily 02:30 Asia/Manila / newest 7 sets</td></tr><tr><td><code>verify.sh</code> re-run</td><td><b>44 passed, 0 failed</b>; all 4 containers healthy</td></tr></tbody></table><h3>8.4 Findings</h3><ul><li><b>Low overhead:</b> the whole stack uses about <b>497 MiB</b> RAM (n8n 400 MiB, PostgreSQL 78 MiB, Caddy 16 MiB, backup 2 MiB) and under 1% CPU when idle.</li><li><b>Fast health and redirect paths:</b> <code>/healthz</code> p50 4.13 ms / p95 4.74 ms; the HTTP&rarr;HTTPS redirect p50 0.43 ms. Zero failed requests in 20 samples per endpoint.</li><li><b>Workflow execution costs more than serving:</b> the published webhook (Caddy &rarr; n8n &rarr; workflow run &rarr; PostgreSQL execution record) has p50 <b>23.63 ms</b>, p95 30.63 ms, versus 4.13 ms for <code>/healthz</code> &mdash; about 5.7&times; slower, still well under 0.1 s.</li><li><b>Backups are cheap:</b> a full backup takes <b>0.45 s</b> and one set is <b>176 KB</b>, so 7 retained sets need roughly 1.2 MB. The restore test takes 2.50 s.</li><li><b>Stability:</b> after the benchmark runs, <code>verify.sh</code> still reports 44/44 and every container is healthy.</li></ul><h3>8.5 Engineering interpretation</h3><ul><li>The proxy adds little latency: n8n is reached only through Caddy, yet health checks stay in single-digit milliseconds. TLS termination is not the bottleneck for this workload.</li><li>The webhook latency is dominated by workflow execution and writing the execution record to PostgreSQL, not by the network. Execution-data pruning (7 days) therefore matters for keeping the database &mdash; and dumps &mdash; small.</li><li>Memory is dominated by n8n (~80% of the stack). A 1&ndash;2 GB VPS is a realistic minimum for this stack; 4 GB gives headroom for heavier workflows.</li><li>Backup and restore times are sub-3 s because the dataset is small and freshly installed. They will grow with execution history and binary data; the procedure (logical dump + archive) stays the same.</li><li><b>Caveats:</b> single host, loopback client, sequential requests, idle/near-idle load, one run. Numbers show local behaviour, not internet latency or concurrency limits. Percentiles from 20 samples are indicative only.</li></ul></section><section><h2>9. Practical Usage of This Project</h2><p>The stack is a self-owned automation platform: once running, n8n workflows can be created in the browser at <code>https://localhost:8443</code> (or on a real domain), triggered by schedules or webhooks, and backed up automatically.</p><table><thead><tr><th>Scenario</th><th>How this stack is used</th><th>Why it fits</th></tr></thead><tbody><tr><td><b>Hosting AI agents</b></td><td>Run n8n AI Agent workflows (LLM nodes, tools, memory) on your own server; store API credentials encrypted in n8n.</td><td>Credentials never leave your infrastructure; execution history stays in your PostgreSQL; HTTPS protects traffic.</td></tr><tr><td><b>Business automations</b></td><td>Scheduled jobs: daily sales/report emails, inventory sync, invoice reminders, POS/order notifications (e.g. for a small shop).</td><td>Cron-style triggers use <code>GENERIC_TIMEZONE=Asia/Manila</code>; pruning keeps storage bounded; daily backups protect workflow definitions.</td></tr><tr><td><b>Client webhooks</b></td><td>Expose <code>/webhook/...</code> endpoints to forms, payment providers, chat bots or other apps.</td><td>Caddy provides TLS, redirects HTTP to HTTPS and adds security headers; <code>WEBHOOK_URL</code> makes n8n advertise correct public URLs. Measured p50 23.63 ms locally.</td></tr><tr><td><b>Personal productivity</b></td><td>Automations for email triage, calendar digests, file organisation, notifications to Telegram/Discord.</td><td>Free software, low resource use (~497 MiB), runs on a small VPS or home server.</td></tr><tr><td><b>Portfolio / interview showcase</b></td><td>Demonstrate Docker Compose, network isolation, TLS reverse proxy, secret handling, backup/restore drills and automated verification.</td><td>Every claim is backed by scripts (<code>verify.sh</code>, <code>benchmark.sh</code>) and saved evidence in <code>test-evidence/</code>.</td></tr></tbody></table><h3>Day-to-day commands on this Windows PC</h3>
+<p>Command Prompt, from the <code>n8n-self-hosted</code> folder, with Docker Desktop running. The full start-up steps are in section 7. The editor is <code>https://localhost:8443</code>.</p>
+<pre class="light">docker compose ps
+docker compose logs -f n8n
+docker compose restart n8n
+docker compose down
+docker compose pull
+docker compose up -d</pre>
+<p><code>verify.sh</code>, <code>backup.sh</code>, and <code>benchmark.sh</code> are bash scripts. Run those from Git Bash or WSL, not from Command Prompt.</p></section><section><h2>10. Pros, Cons, and Limitations</h2><div style="display:flex; gap:5mm"><div style="flex:1"><h3>Pros</h3><ul><li><b>$0 software cost:</b> n8n (fair-code, free to self-host), PostgreSQL, Caddy and Alpine are free/open source.</li><li><b>Full data ownership:</b> workflows, credentials and execution data live in your own PostgreSQL volume.</li><li><b>Security by default:</b> only Caddy is exposed; database on an internal network; TLS; HSTS and security headers; secrets in a mode-600 <code>.env</code>; least-privilege container options.</li><li><b>Disaster-recovery tooling built in:</b> scheduled, checksummed backups with retention; verified restore (temp-DB test and a real marker-row restore).</li><li><b>Repeatable operations:</b> one Compose file, health-gated start-up, <code>verify.sh</code> gives a pass/fail audit.</li><li><b>Lightweight:</b> ~497 MiB RAM total when idle.</li></ul></div><div style="flex:1"><h3>Cons</h3><ul><li><b>Self-maintenance burden:</b> you own updates, OS patching, certificate issues, disk space and monitoring.</li><li><b>Operational knowledge required:</b> Docker, networking and restore procedures must be understood by whoever runs it.</li><li><b>Key management:</b> losing <code>N8N_ENCRYPTION_KEY</code> makes stored credentials unreadable.</li><li><b>No built-in monitoring/alerting</b> in the current stack; failures are only visible via healthchecks and logs.</li></ul></div></div><h3>Limitations</h3><table><thead><tr><th>Limitation</th><th>Impact</th><th>Mitigation / next step</th></tr></thead><tbody><tr><td>Single-node single point of failure</td><td>If the host or disk fails, n8n is down and local backups may be lost too.</td><td>Off-site backups; snapshots; later, queue mode with multiple workers.</td></tr><tr><td>Local TLS uses <code>tls internal</code></td><td>Browsers show a certificate warning until a real domain/DNS is attached.</td><td>Attach a domain; delete <code>tls internal</code> so Caddy obtains Let's Encrypt certificates.</td></tr><tr><td>Moving <code>latest</code> tag for n8n</td><td>An unplanned pull can introduce breaking changes.</td><td>Pin explicit version tags and upgrade deliberately after a backup.</td></tr><tr><td>Backups stored on the same disk</td><td>Protects against mistakes, not against disk loss.</td><td>Copy <code>./backups</code> and <code>.env</code> off-site (encrypted).</td></tr><tr><td>Benchmarks are local and low-load</td><td>Latency numbers exclude internet RTT and concurrency.</td><td>Load-test with a tool such as <code>k6</code> or <code>wrk</code> before sizing production.</td></tr><tr><td>Sandbox specifics</td><td>Docker daemon started manually; bridge iptables rule required.</td><td>Not needed on a normal Docker host; see <code>scripts/box-docker-setup.sh</code>.</td></tr></tbody></table></section><section><h2>11. Potential of This Project and Next Steps</h2><p>The stack is a foundation: it already hosts n8n securely and can become the base for AI-agent, integration and client-facing automation projects.</p><table><thead><tr><th>Stage</th><th>Next step</th><th>Benefit</th><th>Effort</th></tr></thead><tbody><tr><td>1</td><td><b>Custom domain + Let's Encrypt</b>: DNS record, ports 80/443, remove <code>tls internal</code>, set production URL variables.</td><td>Trusted HTTPS, public webhooks, no browser warnings.</td><td>Low</td></tr><tr><td>2</td><td><b>Pin image versions</b> and document an upgrade + rollback procedure.</td><td>Predictable upgrades.</td><td>Low</td></tr><tr><td>3</td><td><b>Off-site encrypted backups</b> (S3-compatible storage or Backblaze B2/R2) using a free tool such as <code>restic</code> or <code>rclone</code>, with client-side encryption.</td><td>Survives disk/host loss.</td><td>Medium</td></tr><tr><td>4</td><td><b>Monitoring</b>: Uptime Kuma for uptime checks on <code>/healthz</code>; Prometheus + Grafana (cAdvisor, postgres_exporter) for resource dashboards and alerts.</td><td>Early detection of outages and resource growth.</td><td>Medium</td></tr><tr><td>5</td><td><b>Scale</b>: n8n queue mode with Redis + worker containers.</td><td>Parallel execution and higher throughput.</td><td>Medium&ndash;High</td></tr><tr><td>6</td><td><b>Host the AI Agent + MCP project</b> on top of this stack (n8n AI Agent workflows, MCP server/client integrations).</td><td>Reusable, secured platform for AI automation portfolio pieces.</td><td>Medium</td></tr><tr><td>7</td><td><b>CI / scheduled audits</b>: run <code>verify.sh</code> and <code>benchmark.sh</code> on a schedule and keep evidence.</td><td>Continuous proof that security and backups still hold.</td><td>Low</td></tr></tbody></table><div class="note"><b>Success criteria for the next stage:</b> public HTTPS with a valid certificate, at least one off-site backup restored successfully on a different machine, and an uptime monitor alerting on failure.</div></section></body></html>
