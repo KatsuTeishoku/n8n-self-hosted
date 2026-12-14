@@ -9,6 +9,23 @@ Browser / webhook caller --HTTPS 8443--> Caddy --> n8n:5678 --> PostgreSQL:5432
 ```
 
 ## Quick start
+
+Ports: **8443** HTTPS, **8080** HTTP (redirects to HTTPS). PostgreSQL and n8n are *not* published on the host. When the four services are healthy, open https://localhost:8443, accept the self-signed certificate, and create the owner account.
+
+### Windows (Docker Desktop)
+
+Start Docker Desktop and wait until it says Running. In Command Prompt, from this folder:
+
+```bat
+scripts\generate-env.cmd
+startN8Nserver.cmd
+```
+
+Run `generate-env.cmd` once. It will not overwrite an existing `.env`. It prints `N8N_ENCRYPTION_KEY`; save that value. Without it, stored credentials cannot be decrypted. `startN8Nserver.cmd` runs `docker compose up -d` and prints the service status. `stopN8Nserver.cmd` runs `docker compose down` and leaves workflows and the database in place.
+
+`verify.sh`, `backup.sh`, and `benchmark.sh` are bash scripts, as are `restore.sh` and `test-restore.sh`. Run them from Git Bash or WSL in this folder. The editor does not need those scripts.
+
+### Linux
 ```bash
 cd /workspace/n8n-self-hosted
 ./scripts/generate-env.sh          # creates .env (chmod 600) with random secrets
@@ -16,9 +33,11 @@ sudo docker compose up -d --build  # drop sudo if your user is in the docker gro
 sudo docker compose ps             # all four services -> healthy
 open https://localhost:8443        # accept the self-signed cert, create the owner account
 ```
-Ports: **8443** HTTPS, **8080** HTTP (redirects to HTTPS). PostgreSQL and n8n are *not* published on the host.
 
 ## Verify
+
+On Windows, run these from Git Bash or WSL in this folder.
+
 ```bash
 ./scripts/benchmark.sh               # latency, resources, backup/restore benchmark -> test-evidence/
 ./scripts/verify.sh                 # 44 checks: health, isolation, TLS, headers, /healthz, DB, backups, restore test
@@ -66,5 +85,6 @@ Docker was installed from Debian packages and `dockerd` was started by hand (no 
 docker-compose.yml  .env(.example)  .gitignore  README.md
 caddy/Caddyfile     backup/{Dockerfile,entrypoint.sh}
 scripts/{backup,restore,test-restore,verify,generate-env,lib,box-docker-setup}.sh
+startN8Nserver.cmd  stopN8Nserver.cmd  scripts/generate-env.cmd
 workflows/  backups/  docs/  test-evidence/
 ```
