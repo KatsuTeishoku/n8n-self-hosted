@@ -1,0 +1,27 @@
+# Live secrets. .env holds POSTGRES_PASSWORD and N8N_ENCRYPTION_KEY.
+# Commit .env.example only (placeholders).
+.env
+.env.*
+!.env.example
+
+# Database dumps and n8n data archives. These contain workflows and
+# credential ciphertext. Useless without the encryption key, harmful with it.
+backups/
+*.sql
+*.sql.gz
+*.dump
+*.tar.gz
+
+# TLS material if it is ever copied out of the Caddy volume.
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# Local runtime noise
+*.log
+node_modules/
+__pycache__/
+*.pyc
