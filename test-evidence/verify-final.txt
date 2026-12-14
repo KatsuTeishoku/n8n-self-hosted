@@ -1,0 +1,64 @@
+
+== 1. Containers ==
+  PASS  postgres: running/healthy
+  PASS  n8n: running/healthy
+  PASS  caddy: running/healthy
+  PASS  backup: running/healthy
+
+== 2. Network isolation ==
+  PASS  db_net is internal (no internet route)
+  PASS  postgres publishes no host port
+  PASS  n8n publishes no host port
+  PASS  nothing on host listens on 5432/5678
+  PASS  only caddy publishes ports (8080,8443)
+  PASS  n8n runs with no-new-privileges
+
+== 3. Reverse proxy, TLS and security headers (https://localhost:8443) ==
+  PASS  HTTPS responds 200 (HTTP/2)
+  PASS  TLS cert issued by Caddy internal CA
+  PASS  header present: strict-transport-security
+  PASS  header present: x-content-type-options
+  PASS  header present: x-frame-options
+  PASS  header present: referrer-policy
+  PASS  header present: permissions-policy
+  PASS  Server header hidden
+  PASS  HTTP :8080 redirects to HTTPS
+
+== 4. n8n application via proxy ==
+  PASS  /healthz returns {"status":"ok"}
+  PASS  UI (/) serves the n8n editor
+  PASS  REST API /rest/settings returns JSON
+  PASS  public API reachable (401 w/o key)
+  PASS  WebSocket endpoint proxied (not 502/404)
+  PASS  published webhook answers through TLS proxy (tz Asia/Manila)
+  PASS  n8n env TZ=Asia/Manila
+  PASS  n8n env GENERIC_TIMEZONE=Asia/Manila
+  PASS  n8n env N8N_PROXY_HOPS=1
+  PASS  n8n env EXECUTIONS_DATA_PRUNE=true
+  PASS  n8n env EXECUTIONS_DATA_MAX_AGE=168
+  PASS  n8n env DB_TYPE=postgresdb
+  PASS  n8n env WEBHOOK_URL=https://localhost:8443/
+  PASS  N8N_ENCRYPTION_KEY set (value not shown)
+
+== 5. PostgreSQL ==
+  PASS  n8n tables initialised: 200 tables, 397 migrations (PostgreSQL 16.16)
+  PASS  table exists: workflow_entity
+  PASS  table exists: credentials_entity
+  PASS  table exists: execution_entity
+  PASS  table exists: user
+
+== 6. Backups ==
+  PASS  latest backup: 20261213-025549
+  PASS  SHA-256 checksums verify
+  PASS  db dump is valid gzip
+  PASS  n8n data archive lists
+  PASS  cron schedule installed in sidecar
+      schedule: 30 2 * * *  (TZ Asia/Manila), retention 7, sets on disk: 4
+
+== 7. Restore test (temporary database, live DB untouched) ==
+      checksums: n8n_db.sql.gz: OK n8n_data.tar.gz: OK manifest.txt: OK 
+      backup: 20261213-025549 | tables live=200 restored=200 | migrations live=397 restored=397
+      RESTORE TEST PASSED (temp db 'n8n_restore_test_133905' dropped on exit)
+  PASS  backup is restorable
+
+== RESULT: 44 passed, 0 failed ==

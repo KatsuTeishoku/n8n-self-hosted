@@ -1,0 +1,34 @@
+Benchmark of /workspace/n8n-self-hosted - 2026-12-13 03:19:11 PST
+Samples per latency test: 20 requests, sequential, from the same host (curl)
+
+== 1. Container resources (docker stats --no-stream, idle stack) ==
+NAME           CPU %     MEM USAGE / LIMIT     MEM %     PIDS
+n8n-postgres   0.53%     78.39MiB / 15.63GiB   0.49%     8
+n8n            0.11%     400.2MiB / 15.63GiB   2.50%     29
+n8n-caddy      0.00%     16.39MiB / 15.63GiB   0.10%     13
+n8n-backup     0.00%     2.445MiB / 15.63GiB   0.02%     1
+
+== 2. Latency (ms): min / p50 / p95 / mean / max / non-2xx-3xx ==
+HTTPS /healthz                     3.68 4.13 4.74 4.23 6.42 0
+HTTP :8080 -> HTTPS redirect       0.32 0.43 0.56 0.43 0.66 0
+HTTPS published webhook            22.51 23.63 30.63 24.79 36.50 0
+HTTPS editor page /                6.21 7.00 13.78 8.07 19.19 0
+
+== 3. Backup / restore ==
+latest backup set: 20261213-031915
+backup execution time (wall, incl. docker compose exec): 0.45 s
+n8n_db.sql.gz:   136 KB (135730 bytes)
+n8n_data.tar.gz: 28 KB (26511 bytes)
+total set size:  176 KB (du -k of the directory)
+restore test (checksum + temp DB load + compare + drop): 2.50 s
+   checksums: n8n_db.sql.gz: OK n8n_data.tar.gz: OK manifest.txt: OK 
+   backup: 20261213-031915 | tables live=200 restored=200 | migrations live=397 restored=397
+   RESTORE TEST PASSED (temp db 'n8n_restore_test_177614' dropped on exit)
+
+== 4. verify.sh re-confirmation ==
+== RESULT: 44 passed, 0 failed ==
+SERVICE    STATUS
+n8n        Up 24 minutes (healthy)
+backup     Up 25 minutes (healthy)
+caddy      Up 24 minutes (healthy)
+postgres   Up 36 minutes (healthy)

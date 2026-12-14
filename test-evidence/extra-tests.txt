@@ -1,0 +1,59 @@
+##### A. cron-triggered backup (schedule temporarily set to every minute)
+ Container n8n-backup  Started
+[backup] schedule: '* * * * *' (TZ=Asia/Manila), retention: 7
+[backup] 2026-12-13 02:53:00 PST starting -> /backups/20261213-025300
+[backup] done: 20261213-025300 (124.0K), kept 2/7
+[backup] 2026-12-13 02:54:00 PST starting -> /backups/20261213-025400
+[backup] done: 20261213-025400 (128.0K), kept 3/7
+backups/20261213-025134
+backups/20261213-025300
+backups/20261213-025400
+
+##### reverting schedule to .env value
+ Container n8n-backup  Started
+30 2 * * * /scripts/backup.sh >> /proc/1
+
+##### B. retention (keep 2)
+[backup] retention: removing 20261213-025134
+[backup] done: 20261213-025422 (128.0K), kept 2/2
+[backup] retention: removing 20261213-025400
+[backup] done: 20261213-025424 (128.0K), kept 2/2
+[backup] retention: removing 20261213-025422
+[backup] done: 20261213-025425 (128.0K), kept 2/2
+backups/20261213-025424
+backups/20261213-025425
+
+##### C. tamper test
+Backup set : backups/29991231-235959
+[1/5] verifying SHA-256 checksums ...
+n8n_db.sql.gz: FAILED
+n8n_data.tar.gz: OK
+manifest.txt: OK
+sha256sum: WARNING: 1 of 3 computed checksums did NOT match
+
+backups/20261213-025424
+backups/20261213-025425
+
+##### D. real destructive restore round-trip
+INSERT 0 1
+marker before backup: 1
+[backup] done: 20261213-025434 (128.0K), kept 3/7
+DELETE 1
+marker after deletion (simulated data loss): 0
+ Container n8n-postgres  Running
+ Container n8n  Created
+ Container n8n-caddy  Created
+ Container n8n-postgres  Waiting
+ Container n8n-postgres  Healthy
+ Container n8n  Starting
+ Container n8n  Started
+ Container n8n  Waiting
+ Container n8n  Healthy
+ Container n8n-caddy  Starting
+ Container n8n-caddy  Started
+Restore complete from 20261213-025434. Run scripts/verify.sh to confirm.
+n8n health: healthy
+marker after restore: 1
+DELETE 1
+marker cleaned: 0
+{"status":"ok"}

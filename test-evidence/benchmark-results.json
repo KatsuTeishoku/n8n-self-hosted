@@ -1,0 +1,79 @@
+{
+  "generated": "2026-12-13T03:19:23+08:00",
+  "samples_per_latency_test": 20,
+  "containers": [
+    {
+      "container": "n8n-postgres",
+      "cpu": "0.53%",
+      "mem_usage": "78.39MiB / 15.63GiB",
+      "mem_percent": "0.49%",
+      "pids": 8
+    },
+    {
+      "container": "n8n",
+      "cpu": "0.11%",
+      "mem_usage": "400.2MiB / 15.63GiB",
+      "mem_percent": "2.50%",
+      "pids": 29
+    },
+    {
+      "container": "n8n-caddy",
+      "cpu": "0.00%",
+      "mem_usage": "16.39MiB / 15.63GiB",
+      "mem_percent": "0.10%",
+      "pids": 13
+    },
+    {
+      "container": "n8n-backup",
+      "cpu": "0.00%",
+      "mem_usage": "2.445MiB / 15.63GiB",
+      "mem_percent": "0.02%",
+      "pids": 1
+    }
+  ],
+  "latency_ms": {
+    "https_healthz": {
+      "min_ms": 3.68,
+      "p50_ms": 4.13,
+      "p95_ms": 4.74,
+      "mean_ms": 4.23,
+      "max_ms": 6.42,
+      "non_2xx_3xx": 0
+    },
+    "http_to_https_redirect": {
+      "min_ms": 0.32,
+      "p50_ms": 0.43,
+      "p95_ms": 0.56,
+      "mean_ms": 0.43,
+      "max_ms": 0.66,
+      "non_2xx_3xx": 0
+    },
+    "https_webhook_smoke_test": {
+      "min_ms": 22.51,
+      "p50_ms": 23.63,
+      "p95_ms": 30.63,
+      "mean_ms": 24.79,
+      "max_ms": 36.5,
+      "non_2xx_3xx": 0
+    },
+    "https_editor_root": {
+      "min_ms": 6.21,
+      "p50_ms": 7.0,
+      "p95_ms": 13.78,
+      "mean_ms": 8.07,
+      "max_ms": 19.19,
+      "non_2xx_3xx": 0
+    }
+  },
+  "backup": {
+    "set": "20261213-031915",
+    "execution_seconds": 0.45,
+    "db_dump_kb": 136,
+    "db_dump_bytes": 135730,
+    "n8n_data_kb": 28,
+    "n8n_data_bytes": 26511,
+    "total_kb": 176
+  },
+  "restore_test_seconds": 2.5,
+  "verify_result": "== RESULT: 44 passed, 0 failed =="
+}
